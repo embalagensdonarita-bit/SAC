@@ -388,6 +388,16 @@
         .form-group { display: flex; flex-direction: column; gap: 5px; }
         .form-group.full-width { grid-column: 1 / -1; }
         .form-group.half-width { grid-column: span 1; }
+        .produto-row {
+            display: grid;
+            grid-template-columns: 0.7fr 1.6fr 0.65fr auto;
+            gap: 8px;
+            align-items: center;
+        }
+        .produto-row .btn-remover-produto { padding: 10px 12px; flex-shrink: 0; }
+        @media (max-width: 768px) {
+            .produto-row { grid-template-columns: 1fr; }
+        }
         .form-label {
             font-weight: 700; font-size: 0.8rem;
             color: var(--text); letter-spacing: 0.3px;
@@ -1353,7 +1363,8 @@
 
                         <div class="form-group">
                             <label class="form-label">Região</label>
-                            <input type="text" class="form-input" id="regiao" placeholder="Ex: Sudeste, Nordeste...">
+                            <input type="text" class="form-input" id="regiao" placeholder="Ex: Sudeste, Nordeste..." list="listaRegioes">
+                            <datalist id="listaRegioes"></datalist>
                         </div>
 
                         <div class="form-group">
@@ -1406,30 +1417,29 @@
                             <input type="text" class="form-input" id="causaResumida" placeholder="Resumo da causa" required>
                         </div>
 
+                        <div class="form-group">
+                            <label class="form-label">Nº da Ordem de Produção</label>
+                            <input type="text" class="form-input" id="ordemProducao" placeholder="Nº da ordem de produção">
+                        </div>
+
                         <div class="form-group full-width">
                             <label class="form-label">Causa do Problema (Completo) <span class="required">*</span></label>
                             <textarea class="form-textarea" id="causaCompleta" placeholder="Descreva detalhadamente a causa do problema..." required></textarea>
                         </div>
 
-                        <div class="form-group">
-                            <label class="form-label">Código do Item</label>
-                            <input type="text" class="form-input" id="codItem" placeholder="Código do item">
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label">Descrição do Produto</label>
-                            <input type="text" class="form-input" id="descricaoProduto" placeholder="Descrição do produto" list="listaDescricaoProdutos">
+                        <div class="form-group full-width">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                <label class="form-label" style="margin:0;">Produtos Reclamados</label>
+                                <button type="button" class="btn btn-outline btn-sm" id="btnAddProduto">➕ Adicionar Produto</button>
+                            </div>
+                            <div id="produtosContainer" style="display:flex; flex-direction:column; gap:8px;">
+                                <div class="produto-row">
+                                    <input type="text" class="form-input" id="codItem" placeholder="Código do item">
+                                    <input type="text" class="form-input" id="descricaoProduto" placeholder="Descrição do produto" list="listaDescricaoProdutos">
+                                    <input type="text" inputmode="numeric" class="form-input" id="valorNFD" placeholder="Qtde">
+                                </div>
+                            </div>
                             <datalist id="listaDescricaoProdutos"></datalist>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label">Quantidade Reclamada</label>
-                            <input type="text" inputmode="numeric" class="form-input" id="valorNFD" placeholder="0">
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label">Atrasos / Dias</label>
-                            <input type="text" inputmode="numeric" class="form-input" id="atrasosDias" placeholder="0">
                         </div>
 
                         <div class="form-group">
@@ -1445,28 +1455,18 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Nf / Nfd</label>
+                            <label class="form-label">Valores</label>
                             <input type="text" class="form-input" id="nfNfd" placeholder="Valores" autocomplete="off">
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Nota Fiscal (NF)</label>
-                            <input type="text" class="form-input" id="notaFiscal" placeholder="Número da Nota Fiscal">
+                            <label class="form-label">NFD</label>
+                            <input type="text" class="form-input" id="notaFiscal" placeholder="Número da NFD">
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Bonificação (R$)</label>
+                            <label class="form-label">NF DE BONIFICAÇÃO</label>
                             <input type="text" inputmode="decimal" class="form-input" id="bonificacao" placeholder="0,00">
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label">Prorrogação (dias)</label>
-                            <input type="text" inputmode="numeric" class="form-input" id="prorrogacao" placeholder="0">
-                        </div>
-
-                        <div class="form-group">
-                            <label class="form-label">Reemissão (dias)</label>
-                            <input type="text" inputmode="numeric" class="form-input" id="reemissao" placeholder="0">
                         </div>
 
                         <div class="form-group full-width">
@@ -1532,13 +1532,12 @@
                                 <th>Região</th>
                                 <th>Área</th>
                                 <th>Origem</th>
-                                <th>Nf / Nfd</th>
-                                <th>Nota Fiscal</th>
+                                <th>Valores</th>
+                                <th>NFD</th>
                                 <th>Causa Resumida</th>
                                 <th>Andamento</th>
                                 <th>Tempo Total</th>
-                                <th>Atrasos / Dias</th>
-                                <th>Bonificação (R$)</th>
+                                <th>NF DE BONIFICAÇÃO</th>
                                 <th>Ações</th>
                             </tr>
                         </thead>
@@ -1681,7 +1680,7 @@
                         <canvas id="graficoRegiao"></canvas>
                     </div>
                     <div class="chart-container chart-container-produtos">
-                        <h3>Clientes que Reclamaram (Top 20)</h3>
+                        <h3>Clientes que Reclamaram (Top 10)</h3>
                         <canvas id="graficoClientes"></canvas>
                     </div>
                     <div class="chart-container chart-container-produtos">
@@ -1689,27 +1688,17 @@
                         <canvas id="graficoProdutos"></canvas>
                     </div>
                     <div class="chart-container chart-container-produtos">
-                        <h3>Nf / Nfd por Área Envolvida (Valores R$)</h3>
+                        <h3>Processo / Etapa mais demorada (tempo médio)</h3>
+                        <canvas id="graficoEtapasTempo"></canvas>
+                        <div id="destaqueEtapaMaisDemorada" class="media-info"></div>
+                    </div>
+                    <div class="chart-container chart-container-produtos">
+                        <h3>Valores por Área Envolvida (R$)</h3>
                         <canvas id="graficoNfNfdArea"></canvas>
                     </div>
                     <div class="chart-container chart-container-full">
                         <h3>Vendas no Mês Tributada x Reclamações do Mês</h3>
                         <canvas id="graficoVendasReclamacoes"></canvas>
-                    </div>
-                    <div class="chart-container chart-container-full">
-                        <h3>Atrasos / Dias / Prorrogação (dias) - Transporte</h3>
-                        <canvas id="graficoAtrasosProrrogacao"></canvas>
-                        <div id="mediaAtrasosProrrogacao" class="media-info" style="display: none;"></div>
-
-                        <div class="subtitulo-lista">
-                            <span class="icon">📋</span> Por Reclamação (Transporte)
-                        </div>
-                        <div id="listaAtrasosProrrogacao" class="lista-atrasos-prorrogacao"></div>
-
-                        <div class="subtitulo-lista">
-                            <span class="icon">📋</span> Detalhes de Reclamações Comercial (Cliente, Região, Nf/Nfd, Causa)
-                        </div>
-                        <div id="listaAtrasosPorCliente" class="lista-atrasos-prorrogacao"></div>
                     </div>
                 </div>
             </div>
@@ -1863,7 +1852,7 @@
                     <small style="color:#5C5C8A; font-size:0.68rem;">1 por linha</small>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Nota Fiscal (NF)</label>
+                    <label class="form-label">NFD</label>
                     <textarea class="form-textarea" id="importNFs" rows="8" style="font-family:monospace; font-size:0.78rem;" placeholder="Cole aqui os números das NFs"></textarea>
                     <small style="color:#5C5C8A; font-size:0.68rem;">1 por linha</small>
                 </div>
@@ -1977,11 +1966,11 @@
             let chartProdutos = null;
             let chartMotivos = null;
             let chartStatus = null;
-            let chartAtrasosProrrogacao = null;
             let chartNfNfdArea = null;
             let chartVendasReclamacoes = null;
             let chartRegiao = null;
             let chartClientes = null;
+            let chartEtapasTempo = null;
             let vendasMesTributada = null;
 
             const $ = (id) => document.getElementById(id);
@@ -1997,17 +1986,17 @@
             const origemRadios = document.querySelectorAll('input[name="origem"]');
             const causaResumidaInput = $('causaResumida');
             const causaCompletaInput = $('causaCompleta');
+            const ordemProducaoInput = $('ordemProducao');
             const codItemInput = $('codItem');
             const descricaoProdutoInput = $('descricaoProduto');
             const andamentoInput = $('andamento');
             const solucaoProblemaInput = $('solucaoProblema');
             const valorNFDInput = $('valorNFD');
-            const atrasosDiasInput = $('atrasosDias');
             const bonificacaoInput = $('bonificacao');
-            const prorrogacaoInput = $('prorrogacao');
-            const reemissaoInput = $('reemissao');
             const nfNfdInput = $('nfNfd');
             const notaFiscalInput = $('notaFiscal');
+            const btnAddProduto = $('btnAddProduto');
+            const produtosContainer = $('produtosContainer');
 
             const btnSalvar = $('btnSalvar');
             const btnLimpar = $('btnLimpar');
@@ -2055,14 +2044,12 @@
             const canvasProdutos = $('graficoProdutos');
             const canvasMotivos = $('graficoMotivos');
             const canvasStatus = $('graficoStatus');
-            const canvasAtrasosProrrogacao = $('graficoAtrasosProrrogacao');
             const canvasNfNfdArea = $('graficoNfNfdArea');
             const canvasVendasReclamacoes = $('graficoVendasReclamacoes');
             const canvasRegiao = $('graficoRegiao');
             const canvasClientes = $('graficoClientes');
-            const listaAtrasosProrrogacao = $('listaAtrasosProrrogacao');
-            const listaAtrasosPorCliente = $('listaAtrasosPorCliente');
-            const mediaAtrasosProrrogacao = $('mediaAtrasosProrrogacao');
+            const canvasEtapasTempo = $('graficoEtapasTempo');
+            const destaqueEtapaMaisDemorada = $('destaqueEtapaMaisDemorada');
 
             const tabButtons = document.querySelectorAll('.tab-btn');
             const tabContents = document.querySelectorAll('.tab-content');
@@ -2632,6 +2619,25 @@
                 datalist.appendChild(fragment);
             }
 
+            function preencherDatalistRegioes() {
+                const datalist = $('listaRegioes');
+                if (!datalist) return;
+                const setRegioes = new Set();
+                registros.forEach(r => {
+                    const reg = (r.regiao || '').trim();
+                    if (reg) setRegioes.add(reg);
+                });
+                const regioes = Array.from(setRegioes).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+                const fragment = document.createDocumentFragment();
+                regioes.forEach(reg => {
+                    const option = document.createElement('option');
+                    option.value = reg;
+                    fragment.appendChild(option);
+                });
+                datalist.innerHTML = '';
+                datalist.appendChild(fragment);
+            }
+
             function parseValorBR(valor) {
                 if (valor === null || valor === undefined) return null;
                 valor = String(valor).trim();
@@ -2811,6 +2817,7 @@
                     if (data.prorrogacao === undefined) data.prorrogacao = null;
                     if (data.reemissao === undefined) data.reemissao = null;
                     if (data.nfNfd === undefined) data.nfNfd = '';
+                    if (data.ordemProducao === undefined) data.ordemProducao = '';
                     if (data.atrasosDias === undefined) data.atrasosDias = null;
                     if (data.regiao === undefined) data.regiao = '';
                     if (data.notaFiscal === undefined) data.notaFiscal = '';
@@ -2841,6 +2848,7 @@
             }
 
             function atualizarStats() {
+                preencherDatalistRegioes();
                 statTotal.textContent = registros.length;
                 let pendentes = 0, concluidos = 0, emAtraso = 0;
                 for (const r of registros) {
@@ -2927,14 +2935,13 @@
                 popularSelectAndamento(false);
                 turnoInput.value = '';
                 valorNFDInput.value = '';
-                atrasosDiasInput.value = '';
                 bonificacaoInput.value = '';
-                prorrogacaoInput.value = '';
-                reemissaoInput.value = '';
                 nfNfdInput.value = '';
                 notaFiscalInput.value = '';
                 codItemInput.value = '';
                 descricaoProdutoInput.value = '';
+                ordemProducaoInput.value = '';
+                document.querySelectorAll('.produto-row-extra').forEach(el => el.remove());
                 regiaoInput.value = '';
                 registroEmEdicao = null;
                 btnSalvar.innerHTML = '💾 Salvar Registro';
@@ -2943,32 +2950,55 @@
                 areaEnvolvidaInput.focus();
             }
 
-            function coletarDadosFormulario() {
-                const prorrogRaw = prorrogacaoInput.value.trim();
-                const reemissaoRaw = reemissaoInput.value.trim();
-                const qtdReclamadaRaw = valorNFDInput.value.trim();
-                const atrasosDiasRaw = atrasosDiasInput.value.trim();
+            function criarCelulaProduto(placeholder, classe, valor) {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'form-input ' + classe;
+                input.placeholder = placeholder;
+                input.value = valor || '';
+                if (classe === 'produto-quantidade') input.setAttribute('inputmode', 'numeric');
+                if (classe === 'produto-descricao') input.setAttribute('list', 'listaDescricaoProdutos');
+                return input;
+            }
 
-                let prorrog = null;
-                if (prorrogRaw) {
-                    const n = parseValorBR(prorrogRaw);
-                    if (n !== null) prorrog = Math.round(n);
-                }
-                let reemissao = null;
-                if (reemissaoRaw) {
-                    const n = parseValorBR(reemissaoRaw);
-                    if (n !== null) reemissao = Math.round(n);
-                }
+            function adicionarProdutoExtra(codigo = '', descricao = '', quantidade = '') {
+                const row = document.createElement('div');
+                row.className = 'produto-row produto-row-extra';
+                row.appendChild(criarCelulaProduto('Código do item', 'produto-codigo', codigo));
+                row.appendChild(criarCelulaProduto('Descrição do produto', 'produto-descricao', descricao));
+                row.appendChild(criarCelulaProduto('Qtde', 'produto-quantidade', quantidade));
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'btn btn-danger btn-sm btn-remover-produto';
+                btn.title = 'Remover produto';
+                btn.textContent = '🗑️';
+                row.appendChild(btn);
+                produtosContainer.appendChild(row);
+            }
+
+            function coletarDadosFormulario() {
+                const qtdReclamadaRaw = valorNFDInput.value.trim();
+
                 let qtdReclamada = null;
                 if (qtdReclamadaRaw) {
                     const n = parseValorBR(qtdReclamadaRaw);
                     if (n !== null) qtdReclamada = Math.round(n);
                 }
-                let atrasosDias = null;
-                if (atrasosDiasRaw) {
-                    const n = parseValorBR(atrasosDiasRaw);
-                    if (n !== null) atrasosDias = Math.round(n);
+
+                const produtos = [];
+                if (codItemInput.value.trim() || descricaoProdutoInput.value.trim() || qtdReclamada !== null) {
+                    produtos.push({ codigo: codItemInput.value.trim(), descricao: descricaoProdutoInput.value.trim(), quantidade: qtdReclamada });
                 }
+                document.querySelectorAll('.produto-row-extra').forEach(row => {
+                    const cod = row.querySelector('.produto-codigo').value.trim();
+                    const desc = row.querySelector('.produto-descricao').value.trim();
+                    const qRaw = row.querySelector('.produto-quantidade').value.trim();
+                    const q = qRaw ? parseValorBR(qRaw) : null;
+                    const quantidade = q !== null ? Math.round(q) : null;
+                    if (cod || desc || quantidade !== null) {
+                        produtos.push({ codigo: cod, descricao: desc, quantidade: quantidade });
+                    }
+                });
 
                 return {
                     numRegistro: numRegistroInput.value.trim(),
@@ -2981,17 +3011,19 @@
                     origem: getOrigemSelecionada(),
                     causaResumida: causaResumidaInput.value.trim(),
                     causaCompleta: causaCompletaInput.value.trim(),
+                    ordemProducao: ordemProducaoInput.value.trim(),
                     codItem: codItemInput.value.trim(),
                     descricaoProduto: descricaoProdutoInput.value.trim(),
                     andamento: andamentoInput.value,
                     solucaoProblema: solucaoProblemaInput.value.trim(),
                     valorNFD: qtdReclamada,
-                    atrasosDias: atrasosDias,
+                    atrasosDias: null,
                     bonificacao: parseValorBR(bonificacaoInput.value),
-                    prorrogacao: prorrog,
-                    reemissao: reemissao,
+                    prorrogacao: null,
+                    reemissao: null,
                     nfNfd: nfNfdInput.value.trim(),
-                    notaFiscal: notaFiscalInput.value.trim()
+                    notaFiscal: notaFiscalInput.value.trim(),
+                    produtos: produtos
                 };
             }
 
@@ -3106,8 +3138,8 @@
                             `📊 Andamento: ${dados.andamento}\n` +
                             (dados.descricaoProduto ? `📦 Produto: ${dados.descricaoProduto}\n` : '') +
                             (dados.valorNFD ? `🔢 Qtd: ${dados.valorNFD}\n` : '') +
-                            (dados.nfNfd ? `💰 NF/NFD: ${dados.nfNfd}\n` : '') +
-                            (dados.notaFiscal ? `🧾 Nota Fiscal: ${dados.notaFiscal}\n` : '') +
+                            (dados.nfNfd ? `💰 Valores: ${dados.nfNfd}\n` : '') +
+                            (dados.notaFiscal ? `🧾 NFD: ${dados.notaFiscal}\n` : '') +
                             `👤 Por: ${currentUser.username}\n` +
                             `🕒 ${dataHora}`
                         );
@@ -3195,21 +3227,26 @@
                 setOrigemSelecionada(registro.origem || 'Interno');
                 causaResumidaInput.value = registro.causaResumida || '';
                 causaCompletaInput.value = registro.causaCompleta || '';
+                ordemProducaoInput.value = registro.ordemProducao || '';
                 codItemInput.value = registro.codItem || '';
                 descricaoProdutoInput.value = registro.descricaoProduto || '';
                 popularSelectAndamento(true, registro.andamento);
                 solucaoProblemaInput.value = registro.solucaoProblema || '';
                 valorNFDInput.value = (registro.valorNFD !== null && registro.valorNFD !== undefined)
                     ? formatarQuantidadeInput(registro.valorNFD) : '';
-                atrasosDiasInput.value = (registro.atrasosDias !== null && registro.atrasosDias !== undefined)
-                    ? formatarQuantidadeInput(registro.atrasosDias) : '';
                 bonificacaoInput.value = formatarValorInput(registro.bonificacao);
-                prorrogacaoInput.value = (registro.prorrogacao !== null && registro.prorrogacao !== undefined)
-                    ? formatarQuantidadeInput(registro.prorrogacao) : '';
-                reemissaoInput.value = (registro.reemissao !== null && registro.reemissao !== undefined)
-                    ? formatarQuantidadeInput(registro.reemissao) : '';
                 nfNfdInput.value = registro.nfNfd || '';
                 notaFiscalInput.value = registro.notaFiscal || '';
+                document.querySelectorAll('.produto-row-extra').forEach(el => el.remove());
+                if (Array.isArray(registro.produtos) && registro.produtos.length > 1) {
+                    registro.produtos.slice(1).forEach(p => {
+                        adicionarProdutoExtra(
+                            (p && p.codigo) ? p.codigo : '',
+                            (p && p.descricao) ? p.descricao : '',
+                            (p && p.quantidade !== null && p.quantidade !== undefined) ? formatarQuantidadeInput(p.quantidade) : ''
+                        );
+                    });
+                }
 
                 btnSalvar.innerHTML = '✏️ Atualizar Registro';
                 btnSalvar.className = 'btn btn-warning';
@@ -3238,6 +3275,18 @@
                     ? `${registro.reemissao} dia(s)` : '-';
                 const atrasosTexto = (registro.atrasosDias !== null && registro.atrasosDias !== undefined)
                     ? `${registro.atrasosDias} dia(s)` : '-';
+
+                const escHTML = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const produtosLista = getProdutosRegistro(registro);
+                let produtosHTML = '-';
+                if (produtosLista.length > 0) {
+                    produtosHTML = produtosLista.map(p => {
+                        let txt = p.descricao ? escHTML(p.descricao) : '';
+                        if (p.codigo) txt += (txt ? ' — ' : '') + escHTML(p.codigo);
+                        if (p.quantidade !== null && p.quantidade !== undefined) txt += (txt ? ' — ' : '') + 'Qtde: ' + p.quantidade;
+                        return txt || '-';
+                    }).join('<br>');
+                }
 
                 let htmlTimeline = '';
                 if (Array.isArray(registro.historicoEtapas) && registro.historicoEtapas.length > 0) {
@@ -3278,15 +3327,11 @@
                     <div class="modal-detail-item"><div class="label">Origem</div><div class="value">${registro.origem === 'Interno' ? '🏭 Interno' : '🌐 Externo'}</div></div>
                     <div class="modal-detail-item"><div class="label">Andamento</div><div class="value"><span class="badge ${badgeClass}">${statusIcon} ${registro.andamento}</span></div></div>
                     <div class="modal-detail-item"><div class="label">Tempo Total</div><div class="value">${formatarDuracao(tempoTotal)}</div></div>
-                    <div class="modal-detail-item"><div class="label">Código do Item</div><div class="value">${registro.codItem || '-'}</div></div>
-                    <div class="modal-detail-item"><div class="label">Descrição do Produto</div><div class="value">${registro.descricaoProduto || '-'}</div></div>
-                    <div class="modal-detail-item"><div class="label">Quantidade Reclamada</div><div class="value">${registro.valorNFD !== null && registro.valorNFD !== undefined ? registro.valorNFD : '-'}</div></div>
-                    <div class="modal-detail-item"><div class="label">Atrasos / Dias</div><div class="value">${atrasosTexto}</div></div>
-                    <div class="modal-detail-item"><div class="label">Nf / Nfd</div><div class="value">${registro.nfNfd || '-'}</div></div>
-                    <div class="modal-detail-item"><div class="label">Nota Fiscal</div><div class="value">${registro.notaFiscal || '-'}</div></div>
-                    <div class="modal-detail-item"><div class="label">Bonificação</div><div class="value">${formatarValor(registro.bonificacao)}</div></div>
-                    <div class="modal-detail-item"><div class="label">Prorrogação</div><div class="value">${prorrogTexto}</div></div>
-                    <div class="modal-detail-item"><div class="label">Reemissão</div><div class="value">${reemissaoTexto}</div></div>
+                    <div class="modal-detail-item full"><div class="label">Produtos Reclamados</div><div class="value">${produtosHTML}</div></div>
+                    <div class="modal-detail-item"><div class="label">Valores</div><div class="value">${registro.nfNfd || '-'}</div></div>
+                    <div class="modal-detail-item"><div class="label">NFD</div><div class="value">${registro.notaFiscal || '-'}</div></div>
+                    <div class="modal-detail-item"><div class="label">NF DE BONIFICAÇÃO</div><div class="value">${formatarValor(registro.bonificacao)}</div></div>
+                    <div class="modal-detail-item"><div class="label">Nº da Ordem de Produção</div><div class="value">${registro.ordemProducao || '-'}</div></div>
                     <div class="modal-detail-item full"><div class="label">Causa Resumida</div><div class="value">${registro.causaResumida || '-'}</div></div>
                     <div class="modal-detail-item full"><div class="label">Causa do Problema (Completo)</div><div class="value">${registro.causaCompleta || '-'}</div></div>
                     <div class="modal-detail-item full"><div class="label">Solução do Problema</div><div class="value">${registro.solucaoProblema || 'Não informada'}</div></div>
@@ -3387,7 +3432,6 @@
                         <td style="max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${r.causaResumida || ''}">${r.causaResumida || '-'}</td>
                         <td><span class="badge ${badgeClass}">${statusIcon} ${r.andamento}</span></td>
                         <td>${formatarDuracao(tempoTotal)}</td>
-                        <td>${atrasosTexto}</td>
                         <td>${formatarValor(bonif)}</td>
                         <td>
                             <div style="display: flex; gap: 5px; flex-wrap: wrap;">
@@ -3444,11 +3488,11 @@
                 if (chartProdutos) { chartProdutos.destroy(); chartProdutos = null; }
                 if (chartMotivos) { chartMotivos.destroy(); chartMotivos = null; }
                 if (chartStatus) { chartStatus.destroy(); chartStatus = null; }
-                if (chartAtrasosProrrogacao) { chartAtrasosProrrogacao.destroy(); chartAtrasosProrrogacao = null; }
                 if (chartNfNfdArea) { chartNfNfdArea.destroy(); chartNfNfdArea = null; }
                 if (chartVendasReclamacoes) { chartVendasReclamacoes.destroy(); chartVendasReclamacoes = null; }
                 if (chartRegiao) { chartRegiao.destroy(); chartRegiao = null; }
                 if (chartClientes) { chartClientes.destroy(); chartClientes = null; }
+                if (chartEtapasTempo) { chartEtapasTempo.destroy(); chartEtapasTempo = null; }
             }
 
             function abreviarValor(v) {
@@ -3458,111 +3502,40 @@
                 return v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
             }
 
-            function popularListaAtrasosProrrogacao(dados) {
-                if (!listaAtrasosProrrogacao) return;
-
-                const dadosLogistica = dados.filter(r => normalizarArea(r.areaEnvolvida) === 'Transporte');
-
-                const comValores = dadosLogistica.filter(r => {
-                    const a = parseFloat(r.atrasosDias) || 0;
-                    const p = parseFloat(r.prorrogacao) || 0;
-                    return a > 0 || p > 0;
-                });
-
-                if (comValores.length === 0) {
-                    listaAtrasosProrrogacao.innerHTML =
-                        '<div class="lista-vazia">Nenhuma reclamação de Transporte com atrasos ou prorrogação nos filtros selecionados.</div>';
-                    return;
+            function getProdutosRegistro(r) {
+                if (Array.isArray(r.produtos) && r.produtos.length > 0) {
+                    return r.produtos.map(p => ({
+                        codigo: (p && p.codigo) ? p.codigo : '',
+                        descricao: (p && p.descricao) ? p.descricao : '',
+                        quantidade: (p && p.quantidade !== null && p.quantidade !== undefined) ? p.quantidade : null
+                    })).filter(p => p.codigo || p.descricao || p.quantidade !== null);
                 }
-
-                comValores.sort((a, b) => {
-                    const aA = parseFloat(a.atrasosDias) || 0;
-                    const bA = parseFloat(b.atrasosDias) || 0;
-                    if (bA !== aA) return bA - aA;
-                    const aP = parseFloat(a.prorrogacao) || 0;
-                    const bP = parseFloat(b.prorrogacao) || 0;
-                    return bP - aP;
-                });
-
-                let totalAtrasos = 0;
-                let totalProrrog = 0;
-
-                let html = '<table class="tabela-atrasos-prorrogacao">';
-                html += '<thead><tr>';
-                html += '<th>Nº Reg.</th>';
-                html += '<th>Cliente</th>';
-                html += '<th>Área</th>';
-                html += '<th style="text-align:center;">Atrasos (dias)</th>';
-                html += '<th style="text-align:center;">Prorrog. (dias)</th>';
-                html += '<th style="text-align:center;">Total (dias)</th>';
-                html += '</tr></thead><tbody>';
-
-                comValores.forEach(r => {
-                    const atrasos = parseFloat(r.atrasosDias) || 0;
-                    const prorrog = parseFloat(r.prorrogacao) || 0;
-                    const total = atrasos + prorrog;
-                    totalAtrasos += atrasos;
-                    totalProrrog += prorrog;
-
-                    const clienteSafe = (r.cliente || '-').replace(/"/g, '&quot;');
-                    html += '<tr>';
-                    html += `<td><strong>#${r.numRegistro || '-'}</strong></td>`;
-                    html += `<td title="${clienteSafe}">${r.cliente || '-'}</td>`;
-                    html += `<td>${normalizarArea(r.areaEnvolvida) || '-'}</td>`;
-                    html += `<td style="text-align:center;" class="val-atrasos">${atrasos > 0 ? atrasos : '-'}</td>`;
-                    html += `<td style="text-align:center;" class="val-prorrog">${prorrog > 0 ? prorrog : '-'}</td>`;
-                    html += `<td style="text-align:center;" class="val-total">${total > 0 ? total : '-'}</td>`;
-                    html += '</tr>';
-                });
-
-                html += '</tbody><tfoot><tr>';
-                html += `<td colspan="3" style="text-align:right;">TOTAIS (${comValores.length} reclamação(ões))</td>`;
-                html += `<td style="text-align:center;">${totalAtrasos}</td>`;
-                html += `<td style="text-align:center;">${totalProrrog}</td>`;
-                html += `<td style="text-align:center;">${totalAtrasos + totalProrrog}</td>`;
-                html += '</tr></tfoot></table>';
-
-                listaAtrasosProrrogacao.innerHTML = html;
+                const codigo = r.codItem || '';
+                const descricao = r.descricaoProduto || '';
+                const qtd = (r.valorNFD !== null && r.valorNFD !== undefined) ? r.valorNFD : null;
+                if (!codigo && !descricao && qtd === null) return [];
+                return [{ codigo, descricao, quantidade: qtd }];
             }
 
-            function popularListaAtrasosPorCliente(dados) {
-                if (!listaAtrasosPorCliente) return;
-
-                const dadosComercial = dados.filter(r => normalizarArea(r.areaEnvolvida) === 'Comercial');
-
-                if (dadosComercial.length === 0) {
-                    listaAtrasosPorCliente.innerHTML =
-                        '<div class="lista-vazia">Nenhuma reclamação de Comercial nos filtros selecionados.</div>';
-                    return;
+            function calcularDuracaoEtapas(registro) {
+                const etapas = (Array.isArray(registro.historicoEtapas) ? registro.historicoEtapas : [])
+                    .filter(e => e && e.timestamp)
+                    .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+                if (etapas.length === 0) return {};
+                const fim = (registro.andamento === 'Concluído')
+                    ? new Date(etapas[etapas.length - 1].timestamp).getTime()
+                    : Date.now();
+                const resultado = {};
+                for (let i = 0; i < etapas.length; i++) {
+                    const nome = etapas[i].etapa || 'Sem etapa';
+                    const inicio = new Date(etapas[i].timestamp).getTime();
+                    const fimEtapa = (i < etapas.length - 1) ? new Date(etapas[i + 1].timestamp).getTime() : fim;
+                    const dur = Math.max(0, fimEtapa - inicio);
+                    if (!resultado[nome]) resultado[nome] = { total: 0, count: 0 };
+                    resultado[nome].total += dur;
+                    resultado[nome].count += 1;
                 }
-
-                dadosComercial.sort((a, b) => (a.cliente || '').localeCompare(b.cliente || ''));
-
-                let html = '<table class="tabela-atrasos-prorrogacao">';
-                html += '<thead><tr>';
-                html += '<th>Cliente</th>';
-                html += '<th>Região</th>';
-                html += '<th>Nf / Nfd</th>';
-                html += '<th>Reclamado Resumido</th>';
-                html += '</tr></thead><tbody>';
-
-                dadosComercial.forEach(r => {
-                    const clienteSafe = (r.cliente || '-').replace(/"/g, '&quot;');
-                    const regiaoSafe = (r.regiao || '-').replace(/"/g, '&quot;');
-                    const nfNfdSafe = (r.nfNfd || '-').replace(/"/g, '&quot;');
-                    const causaSafe = (r.causaResumida || '-').replace(/"/g, '&quot;');
-
-                    html += '<tr>';
-                    html += `<td title="${clienteSafe}"><strong>${r.cliente || '-'}</strong></td>`;
-                    html += `<td title="${regiaoSafe}">${r.regiao || '-'}</td>`;
-                    html += `<td title="${nfNfdSafe}">${r.nfNfd || '-'}</td>`;
-                    html += `<td title="${causaSafe}" style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${r.causaResumida || '-'}</td>`;
-                    html += '</tr>';
-                });
-
-                html += '</tbody></table>';
-
-                listaAtrasosPorCliente.innerHTML = html;
+                return resultado;
             }
 
             function renderizarDashboard() {
@@ -3612,9 +3585,11 @@
 
                 const produtoMap = new Map();
                 dados.forEach(r => {
-                    const nome = r.descricaoProduto || r.codItem || 'Sem identificação';
-                    const qtd = parseFloat(r.valorNFD) || 0;
-                    produtoMap.set(nome, (produtoMap.get(nome) || 0) + qtd);
+                    getProdutosRegistro(r).forEach(p => {
+                        const nome = p.descricao || p.codigo || 'Sem identificação';
+                        const qtd = parseFloat(p.quantidade) || 0;
+                        produtoMap.set(nome, (produtoMap.get(nome) || 0) + qtd);
+                    });
                 });
                 const produtoLabels = Array.from(produtoMap.keys());
                 const produtoValores = Array.from(produtoMap.values());
@@ -3841,7 +3816,7 @@
                     const cli = r.cliente || 'Não informado';
                     clienteMap.set(cli, (clienteMap.get(cli) || 0) + 1);
                 });
-                const clienteEntries = Array.from(clienteMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 20);
+                const clienteEntries = Array.from(clienteMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
                 const clienteLabels = clienteEntries.map(e => e[0]);
                 const clienteValores = clienteEntries.map(e => e[1]);
                 if (clienteLabels.length > 0) {
@@ -3918,7 +3893,7 @@
                         data: {
                             labels: nfNfdLabels,
                             datasets: [{
-                                label: 'Total Nf / Nfd (R$)',
+                                label: 'Total Valores (R$)',
                                 data: nfNfdValores,
                                 backgroundColor: nfNfdCores,
                                 borderColor: nfNfdBordas,
@@ -3947,7 +3922,7 @@
                                 },
                                 tooltip: {
                                     callbacks: {
-                                        label: (ctx) => 'Total Nf/Nfd: R$ ' + formatarMoedaBR(ctx.raw)
+                                        label: (ctx) => 'Total Valores: R$ ' + formatarMoedaBR(ctx.raw)
                                     }
                                 }
                             },
@@ -3974,7 +3949,7 @@
                     ctx.fillStyle = '#5C5C8A';
                     ctx.font = 'bold 13px Segoe UI, sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText('Sem valores de Nf / Nfd nos filtros selecionados', canvasNfNfdArea.width / 2, canvasNfNfdArea.height / 2);
+                    ctx.fillText('Sem valores nos filtros selecionados', canvasNfNfdArea.width / 2, canvasNfNfdArea.height / 2);
                 }
 
                 if (vendasMesTributada !== null && vendasMesTributada !== undefined) {
@@ -4029,106 +4004,84 @@
                     ctx.fillText('Aguardando dados de vendas para gerar o comparativo', canvasVendasReclamacoes.width / 2, canvasVendasReclamacoes.height / 2);
                 }
 
-                const atrasosPorArea = new Map();
+                const etapaTempoMap = new Map();
                 dados.forEach(r => {
-                    if (normalizarArea(r.areaEnvolvida) !== 'Transporte') return;
-                    const area = 'Transporte';
-                    if (!atrasosPorArea.has(area)) {
-                        atrasosPorArea.set(area, { atrasos: 0, prorrogacao: 0 });
+                    const duracoes = calcularDuracaoEtapas(r);
+                    for (const nome of Object.keys(duracoes)) {
+                        if (!etapaTempoMap.has(nome)) etapaTempoMap.set(nome, { total: 0, count: 0 });
+                        const acc = etapaTempoMap.get(nome);
+                        acc.total += duracoes[nome].total;
+                        acc.count += duracoes[nome].count;
                     }
-                    const entry = atrasosPorArea.get(area);
-                    entry.atrasos += parseFloat(r.atrasosDias) || 0;
-                    entry.prorrogacao += parseFloat(r.prorrogacao) || 0;
                 });
 
-                const atrasosLabels = Array.from(atrasosPorArea.keys());
-                const atrasosValores = atrasosLabels.map(a => atrasosPorArea.get(a).atrasos);
-                const prorrogValores = atrasosLabels.map(a => atrasosPorArea.get(a).prorrogacao);
+                const etapaEntries = Array.from(etapaTempoMap.entries())
+                    .map(([nome, obj]) => ({ nome, mediaMs: obj.total / obj.count }))
+                    .sort((a, b) => b.mediaMs - a.mediaMs);
 
-                const dadosLog = dados.filter(r => normalizarArea(r.areaEnvolvida) === 'Transporte');
-                const registrosComAtraso = dadosLog.filter(r => (parseFloat(r.atrasosDias) || 0) > 0);
-                const registrosComProrrog = dadosLog.filter(r => (parseFloat(r.prorrogacao) || 0) > 0);
-                const somaAtrasosLog = registrosComAtraso.reduce((acc, r) => acc + (parseFloat(r.atrasosDias) || 0), 0);
-                const somaProrrogLog = registrosComProrrog.reduce((acc, r) => acc + (parseFloat(r.prorrogacao) || 0), 0);
-                const mediaAtrasos = registrosComAtraso.length > 0 ? (somaAtrasosLog / registrosComAtraso.length) : 0;
-                const mediaProrrog = registrosComProrrog.length > 0 ? (somaProrrogLog / registrosComProrrog.length) : 0;
-
-                if (mediaAtrasosProrrogacao) {
-                    if (registrosComAtraso.length > 0 || registrosComProrrog.length > 0) {
-                        mediaAtrasosProrrogacao.style.display = 'flex';
-                        mediaAtrasosProrrogacao.innerHTML = `
-                            <span>📊 <strong>Média de Atrasos:</strong> <span class="val-atraso">${mediaAtrasos.toFixed(1)} dia(s)</span> <small style="color:#5C5C8A;">(base: ${registrosComAtraso.length})</small></span>
-                            <span>📊 <strong>Média de Prorrogação:</strong> <span class="val-prorrog">${mediaProrrog.toFixed(1)} dia(s)</span> <small style="color:#5C5C8A;">(base: ${registrosComProrrog.length})</small></span>
-                        `;
-                    } else {
-                        mediaAtrasosProrrogacao.style.display = 'none';
-                        mediaAtrasosProrrogacao.innerHTML = '';
-                    }
-                }
-
-                if (atrasosLabels.length > 0 && (atrasosValores[0] > 0 || prorrogValores[0] > 0)) {
-                    chartAtrasosProrrogacao = new Chart(canvasAtrasosProrrogacao.getContext('2d'), {
+                if (etapaEntries.length > 0) {
+                    const labelsEtapas = etapaEntries.map(e => e.nome);
+                    const valoresEtapas = etapaEntries.map(e => e.mediaMs);
+                    chartEtapasTempo = new Chart(canvasEtapasTempo.getContext('2d'), {
                         type: 'bar',
                         data: {
-                            labels: atrasosLabels,
-                            datasets: [
-                                {
-                                    label: 'Atrasos / Dias',
-                                    data: atrasosValores,
-                                    backgroundColor: '#E53935',
-                                    borderColor: '#B71C1C',
-                                    borderWidth: 1,
-                                    borderRadius: 6
-                                },
-                                {
-                                    label: 'Prorrogação (dias)',
-                                    data: prorrogValores,
-                                    backgroundColor: '#F57C00',
-                                    borderColor: '#E65100',
-                                    borderWidth: 1,
-                                    borderRadius: 6
-                                }
-                            ]
+                            labels: labelsEtapas,
+                            datasets: [{
+                                label: 'Tempo médio',
+                                data: valoresEtapas,
+                                backgroundColor: '#7C3AED',
+                                borderColor: '#5B2A86',
+                                borderWidth: 1,
+                                borderRadius: 6
+                            }]
                         },
                         options: {
-                            responsive: true, maintainAspectRatio: true, animation: false,
-                            layout: { padding: { top: 40, right: 12, left: 8, bottom: 5 } },
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            animation: false,
+                            layout: { padding: { top: 10, right: 20, left: 10, bottom: 10 } },
                             plugins: {
-                                legend: { position: 'bottom', labels: { font: { size: 10 }, boxWidth: 14 } },
+                                legend: { display: false },
                                 datalabels: {
                                     anchor: 'end',
                                     align: 'end',
-                                    offset: 6,
+                                    offset: 4,
                                     clamp: false,
                                     color: '#3C1053',
-                                    font: { weight: 'bold', size: 11 },
+                                    font: { weight: 'bold', size: 10 },
                                     backgroundColor: 'rgba(255,255,255,0.9)',
                                     borderRadius: 4,
-                                    padding: { top: 3, bottom: 3, left: 5, right: 5 },
-                                    formatter: (v) => v > 0 ? v : ''
+                                    padding: { top: 2, bottom: 2, left: 5, right: 5 },
+                                    formatter: (v) => formatarDuracao(v)
                                 },
                                 tooltip: {
                                     callbacks: {
-                                        label: (ctx) => `${ctx.dataset.label}: ${ctx.raw} dia(s)`
+                                        label: (ctx) => ' ' + formatarDuracao(ctx.raw)
                                     }
                                 }
                             },
                             scales: {
-                                y: { beginAtZero: true, ticks: { precision: 0 }, grace: '20%' }
+                                x: { ticks: { callback: (v) => formatarDuracao(v) }, grace: '15%' }
                             }
                         }
                     });
+
+                    const maisDemorada = etapaEntries[0];
+                    destaqueEtapaMaisDemorada.style.display = 'flex';
+                    destaqueEtapaMaisDemorada.innerHTML =
+                        '<span>⏱️ <strong>Etapa mais demorada:</strong> <span class="val-atraso">' + maisDemorada.nome + '</span> <small style="color:#5C5C8A;">(média ' + formatarDuracao(maisDemorada.mediaMs) + ')</small></span>';
                 } else {
-                    const ctx = canvasAtrasosProrrogacao.getContext('2d');
-                    ctx.clearRect(0, 0, canvasAtrasosProrrogacao.width, canvasAtrasosProrrogacao.height);
+                    const ctx = canvasEtapasTempo.getContext('2d');
+                    ctx.clearRect(0, 0, canvasEtapasTempo.width, canvasEtapasTempo.height);
                     ctx.fillStyle = '#5C5C8A';
                     ctx.font = 'bold 13px Segoe UI, sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText('Sem dados de Transporte para os filtros selecionados', canvasAtrasosProrrogacao.width / 2, canvasAtrasosProrrogacao.height / 2);
+                    ctx.fillText('Sem histórico de etapas nos filtros selecionados', canvasEtapasTempo.width / 2, canvasEtapasTempo.height / 2);
+                    destaqueEtapaMaisDemorada.style.display = 'none';
+                    destaqueEtapaMaisDemorada.innerHTML = '';
                 }
 
-                popularListaAtrasosProrrogacao(dados);
-                popularListaAtrasosPorCliente(dados);
             }
 
             async function gerarPDFDashboard() {
@@ -4284,11 +4237,11 @@
                         </div>
                         <div style="background: linear-gradient(135deg, #1A0033 0%, #3C1053 100%); color: #fff; padding: 14px 10px; border-radius: 12px; text-align: center;">
                             <div style="font-size: 16px; font-weight: 800;">R$ ${totalBonificacao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                            <div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9;">Bonificação</div>
+                            <div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9;">NF DE BONIFICAÇÃO</div>
                         </div>
                         <div style="background: linear-gradient(135deg, #00897B 0%, #4DB6AC 100%); color: #fff; padding: 14px 10px; border-radius: 12px; text-align: center;">
                             <div style="font-size: 16px; font-weight: 800;">R$ ${formatarMoedaBR(totalNfNfd)}</div>
-                            <div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9;">Nf / Nfd</div>
+                            <div style="font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: 0.9;">Valores</div>
                         </div>
                     </div>
 
@@ -4368,92 +4321,6 @@
                         img.style.maxHeight = isProdutos ? '400px' : '300px';
                         img.style.objectFit = 'contain';
                         boxClone.appendChild(img);
-                    }
-
-                    const mediaOrig = chartBox.querySelector('#mediaAtrasosProrrogacao');
-                    if (mediaOrig && mediaOrig.innerHTML.trim() && mediaOrig.style.display !== 'none') {
-                        const mediaClone = document.createElement('div');
-                        mediaClone.style.textAlign = 'center';
-                        mediaClone.style.margin = '10px 0 6px';
-                        mediaClone.style.fontSize = '12px';
-                        mediaClone.style.fontWeight = '700';
-                        mediaClone.style.color = '#3C1053';
-                        mediaClone.style.background = '#F3E5F5';
-                        mediaClone.style.border = '1.5px dashed #B39DDB';
-                        mediaClone.style.borderRadius = '10px';
-                        mediaClone.style.padding = '8px 12px';
-                        mediaClone.style.display = 'flex';
-                        mediaClone.style.justifyContent = 'center';
-                        mediaClone.style.gap = '20px';
-                        mediaClone.style.flexWrap = 'wrap';
-                        mediaClone.innerHTML = mediaOrig.innerHTML;
-                        boxClone.appendChild(mediaClone);
-                    }
-
-                    const listaOrig = chartBox.querySelector('#listaAtrasosProrrogacao');
-                    if (listaOrig && listaOrig.innerHTML.trim() && !listaOrig.querySelector('.lista-vazia')) {
-                        const extraWrapper = document.createElement('div');
-                        extraWrapper.style.marginTop = '14px';
-                        extraWrapper.style.borderRadius = '8px';
-                        extraWrapper.style.border = '1px solid #C8B8E0';
-                        extraWrapper.style.overflow = 'hidden';
-                        extraWrapper.style.background = '#ffffff';
-
-                        const listaHeader = document.createElement('div');
-                        listaHeader.style.background = 'linear-gradient(135deg, #3C1053 0%, #5B2A86 100%)';
-                        listaHeader.style.color = '#fff';
-                        listaHeader.style.padding = '8px 12px';
-                        listaHeader.style.fontSize = '11px';
-                        listaHeader.style.fontWeight = '800';
-                        listaHeader.style.letterSpacing = '1px';
-                        listaHeader.style.textTransform = 'uppercase';
-                        listaHeader.textContent = '📋 Por Reclamação: Atrasos / Prorrogação (Transporte)';
-                        extraWrapper.appendChild(listaHeader);
-
-                        const listaConteudo = document.createElement('div');
-                        listaConteudo.innerHTML = listaOrig.innerHTML;
-                        const table = listaConteudo.querySelector('table');
-                        if (table) table.classList.add('tabela-pdf');
-                        
-                        listaConteudo.style.padding = '0';
-                        listaConteudo.style.maxHeight = 'none';
-                        listaConteudo.style.overflow = 'visible';
-
-                        extraWrapper.appendChild(listaConteudo);
-                        boxClone.appendChild(extraWrapper);
-                    }
-
-                    const listaClienteOrig = chartBox.querySelector('#listaAtrasosPorCliente');
-                    if (listaClienteOrig && listaClienteOrig.innerHTML.trim() && !listaClienteOrig.querySelector('.lista-vazia')) {
-                        const extraWrapper2 = document.createElement('div');
-                        extraWrapper2.style.marginTop = '14px';
-                        extraWrapper2.style.borderRadius = '8px';
-                        extraWrapper2.style.border = '1px solid #C8B8E0';
-                        extraWrapper2.style.overflow = 'hidden';
-                        extraWrapper2.style.background = '#ffffff';
-
-                        const listaHeader2 = document.createElement('div');
-                        listaHeader2.style.background = 'linear-gradient(135deg, #3C1053 0%, #5B2A86 100%)';
-                        listaHeader2.style.color = '#fff';
-                        listaHeader2.style.padding = '8px 12px';
-                        listaHeader2.style.fontSize = '11px';
-                        listaHeader2.style.fontWeight = '800';
-                        listaHeader2.style.letterSpacing = '1px';
-                        listaHeader2.style.textTransform = 'uppercase';
-                        listaHeader2.textContent = '👥 Reclamações Comercial (Cliente, Região, Nf/Nfd, Causa)';
-                        extraWrapper2.appendChild(listaHeader2);
-
-                        const listaConteudo2 = document.createElement('div');
-                        listaConteudo2.innerHTML = listaClienteOrig.innerHTML;
-                        const table2 = listaConteudo2.querySelector('table');
-                        if (table2) table2.classList.add('tabela-pdf');
-                        
-                        listaConteudo2.style.padding = '0';
-                        listaConteudo2.style.maxHeight = 'none';
-                        listaConteudo2.style.overflow = 'visible';
-
-                        extraWrapper2.appendChild(listaConteudo2);
-                        boxClone.appendChild(extraWrapper2);
                     }
 
                     wrap.appendChild(boxClone);
@@ -4622,7 +4489,6 @@
                                 <td style="padding: 7px 8px; border-bottom: 1px solid #E8EAF6; font-size: 11px; max-width: 180px;">${r.causaResumida || '-'}</td>
                                 <td style="padding: 7px 8px; border-bottom: 1px solid #E8EAF6; font-size: 11px;">${statusIcon} ${r.andamento || '-'}</td>
                                 <td style="padding: 7px 8px; border-bottom: 1px solid #E8EAF6; font-size: 11px;">${formatarDuracao(tempoTotal)}</td>
-                                <td style="padding: 7px 8px; border-bottom: 1px solid #E8EAF6; font-size: 11px; text-align: center;">${atrasosTexto}</td>
                                 <td style="padding: 7px 8px; border-bottom: 1px solid #E8EAF6; font-size: 11px; text-align: right;">${formatarValor(bonif)}</td>
                             </tr>
                         `;
@@ -4670,11 +4536,11 @@
                             </div>
                             <div style="background: linear-gradient(135deg, #1A0033 0%, #3C1053 100%); color: #fff; padding: 10px 8px; border-radius: 10px; text-align: center;">
                                 <div style="font-size: 13px; font-weight: 800;">R$ ${totalBonificacao.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                                <div style="font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.9;">Bonificação</div>
+                                <div style="font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.9;">NF DE BONIFICAÇÃO</div>
                             </div>
                             <div style="background: linear-gradient(135deg, #00897B 0%, #4DB6AC 100%); color: #fff; padding: 10px 8px; border-radius: 10px; text-align: center;">
                                 <div style="font-size: 13px; font-weight: 800;">R$ ${formatarMoedaBR(totalNfNfd)}</div>
-                                <div style="font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.9;">Nf / Nfd</div>
+                                <div style="font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; opacity: 0.9;">Valores</div>
                             </div>
                         </div>
 
@@ -4700,13 +4566,12 @@
                                     <th style="width: 70px;">Região</th>
                                     <th style="width: 70px;">Área</th>
                                     <th style="width: 70px;">Origem</th>
-                                    <th style="width: 80px;">Nf/Nfd</th>
-                                    <th style="width: 70px;">Nota Fiscal</th>
+                                    <th style="width: 80px;">Valores</th>
+                                    <th style="width: 70px;">NFD</th>
                                     <th>Causa Resumida</th>
                                     <th style="width: 100px;">Andamento</th>
                                     <th style="width: 80px;">Tempo Total</th>
-                                    <th style="width: 65px; text-align: center;">Atrasos</th>
-                                    <th style="width: 90px; text-align: right;">Bonificação</th>
+                                    <th style="width: 90px; text-align: right;">NF DE BONIFICAÇÃO</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -4921,14 +4786,12 @@
                         { header: 'Cód. Item', key: 'codItem', width: 10 },
                         { header: 'Descrição Produto', key: 'descricaoProduto', width: 22 },
                         { header: 'Qtd. Reclamada', key: 'valorNFD', width: 14 },
-                        { header: 'Atrasos/Dias', key: 'atrasosDias', width: 12 },
-                        { header: 'Nf/Nfd', key: 'nfNfd', width: 14 },
-                        { header: 'Nota Fiscal', key: 'notaFiscal', width: 12 },
-                        { header: 'Bonificação (R$)', key: 'bonificacao', width: 15 },
-                        { header: 'Prorrogação', key: 'prorrogacao', width: 12 },
-                        { header: 'Reemissão', key: 'reemissao', width: 10 },
+                        { header: 'Valores', key: 'nfNfd', width: 14 },
+                        { header: 'NFD', key: 'notaFiscal', width: 12 },
+                        { header: 'NF DE BONIFICAÇÃO', key: 'bonificacao', width: 15 },
                         { header: 'Andamento', key: 'andamento', width: 22 },
-                        { header: 'Solução', key: 'solucaoProblema', width: 30 }
+                        { header: 'Solução', key: 'solucaoProblema', width: 30 },
+                        { header: 'Produtos', key: 'produtos', width: 40 }
                     ];
 
                     const headerRow = ws.getRow(1);
@@ -4938,10 +4801,7 @@
                     headerRow.height = 30;
 
                     ws.getColumn('valorNFD').numFmt = '#,##0';
-                    ws.getColumn('atrasosDias').numFmt = '#,##0';
                     ws.getColumn('bonificacao').numFmt = '#,##0.00';
-                    ws.getColumn('prorrogacao').numFmt = '#,##0';
-                    ws.getColumn('reemissao').numFmt = '#,##0';
 
                     const thinBorder = {
                         top: { style: 'thin', color: { argb: 'FFE8EAF6' } },
@@ -4965,14 +4825,18 @@
                             codItem: r.codItem || '',
                             descricaoProduto: r.descricaoProduto || '',
                             valorNFD: (r.valorNFD !== null && r.valorNFD !== undefined) ? Number(r.valorNFD) : null,
-                            atrasosDias: (r.atrasosDias !== null && r.atrasosDias !== undefined) ? Number(r.atrasosDias) : null,
                             nfNfd: r.nfNfd || '',
                             notaFiscal: r.notaFiscal || '',
                             bonificacao: (r.bonificacao !== null && r.bonificacao !== undefined) ? Number(r.bonificacao) : null,
-                            prorrogacao: (r.prorrogacao !== null && r.prorrogacao !== undefined) ? Number(r.prorrogacao) : null,
-                            reemissao: (r.reemissao !== null && r.reemissao !== undefined) ? Number(r.reemissao) : null,
                             andamento: r.andamento || '',
-                            solucaoProblema: r.solucaoProblema || ''
+                            solucaoProblema: r.solucaoProblema || '',
+                            produtos: getProdutosRegistro(r).map(p => {
+                                const parts = [];
+                                if (p.codigo) parts.push(p.codigo);
+                                if (p.descricao) parts.push(p.descricao);
+                                if (p.quantidade !== null && p.quantidade !== undefined) parts.push('x' + p.quantidade);
+                                return parts.join(' ');
+                            }).filter(Boolean).join('; ')
                         });
                         row.alignment = { vertical: 'middle', wrapText: true };
                         row.border = thinBorder;
@@ -4983,17 +4847,15 @@
                     });
 
                     const lastDataRow = filtrados.length + 1;
-                    ws.autoFilter = { from: 'A1', to: 'U' + lastDataRow };
+                    ws.autoFilter = { from: 'A1', to: 'S' + lastDataRow };
 
                     const footRowNum = lastDataRow + 1;
                     const foot = ws.getRow(footRowNum);
                     foot.getCell(1).value = 'TOTAL';
                     foot.getCell(13).value = { formula: `SUM(M2:M${lastDataRow})`, result: totQtd };
-                    foot.getCell(14).value = { formula: `SUM(N2:N${lastDataRow})` };
-                    foot.getCell(17).value = { formula: `SUM(Q2:Q${lastDataRow})`, result: totBonif };
+                    foot.getCell(16).value = { formula: `SUM(P2:P${lastDataRow})`, result: totBonif };
                     foot.getCell(13).numFmt = '#,##0';
-                    foot.getCell(14).numFmt = '#,##0';
-                    foot.getCell(17).numFmt = '#,##0.00';
+                    foot.getCell(16).numFmt = '#,##0.00';
                     foot.font = { bold: true, color: { argb: 'FF3C1053' } };
                     foot.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3E5F5' } };
                     foot.eachCell((cell) => {
@@ -5074,13 +4936,13 @@
 
                     const cfgBonif = {
                         type: 'bar',
-                        data: { labels: bonifLabels, datasets: [{ label: 'Bonificação (R$)', data: bonifValores, backgroundColor: '#00897B', borderColor: '#00695C', borderWidth: 1, borderRadius: 4 }] },
+                        data: { labels: bonifLabels, datasets: [{ label: 'NF DE BONIFICAÇÃO', data: bonifValores, backgroundColor: '#00897B', borderColor: '#00695C', borderWidth: 1, borderRadius: 4 }] },
                         options: {
                             indexAxis: 'y',
                             responsive: false, animation: false, maintainAspectRatio: false,
                             plugins: {
                                 legend: { display: false },
-                                title: { display: true, text: 'Bonificação por Cliente (R$)', color: '#3C1053', font: { size: 16, weight: 'bold' } },
+                                title: { display: true, text: 'NF DE BONIFICAÇÃO por Cliente', color: '#3C1053', font: { size: 16, weight: 'bold' } },
                                 datalabels: { anchor: 'end', align: 'end', color: '#00897B', font: { weight: 'bold', size: 11 }, formatter: (v) => 'R$ ' + v.toFixed(2) }
                             },
                             scales: { x: { beginAtZero: true } }
@@ -5115,8 +4977,8 @@
                         { label: 'Concluídos', valor: totConc, cor: 'FF388E3C' },
                         { label: 'Em Atraso', valor: totAtraso, cor: 'FFD32F2F' },
                         { label: 'Qtd. Reclamada', valor: totQtd, cor: 'FF7C3AED' },
-                        { label: 'Bonificação (R$)', valor: totBonif, cor: 'FF1A0033', money: true },
-                        { label: 'Nf / Nfd (R$)', valor: totNf, cor: 'FF00897B', money: true }
+                        { label: 'NF DE BONIFICAÇÃO', valor: totBonif, cor: 'FF1A0033', money: true },
+                        { label: 'Valores (R$)', valor: totNf, cor: 'FF00897B', money: true }
                     ];
 
                     kpis.forEach((k, i) => {
@@ -5279,6 +5141,57 @@
                 }
             });
 
+            if (btnAddProduto) {
+                btnAddProduto.addEventListener('click', function() {
+                    adicionarProdutoExtra();
+                });
+            }
+
+            if (produtosContainer) {
+                produtosContainer.addEventListener('click', function(e) {
+                    if (e.target && e.target.classList && e.target.classList.contains('btn-remover-produto')) {
+                        const row = e.target.closest('.produto-row-extra');
+                        if (row) row.remove();
+                    }
+                });
+
+                produtosContainer.addEventListener('input', function(e) {
+                    const target = e.target;
+                    if (!target || !target.classList) return;
+                    if (target.classList.contains('produto-codigo')) {
+                        const row = target.closest('.produto-row');
+                        const descInput = row ? row.querySelector('.produto-descricao') : null;
+                        const codigoDigitado = normalizarTexto(target.value);
+                        if (descInput) {
+                            if (codigoDigitado && mapaCodigoParaDescricao[codigoDigitado]) {
+                                descInput.value = mapaCodigoParaDescricao[codigoDigitado];
+                            } else {
+                                const descAtual = descInput.value.trim();
+                                if (descAtual && mapaDescricaoParaCodigo[normalizarTexto(descAtual)] &&
+                                    codigoDigitado !== mapaDescricaoParaCodigo[normalizarTexto(descAtual)]) {
+                                    descInput.value = '';
+                                }
+                            }
+                        }
+                    } else if (target.classList.contains('produto-descricao')) {
+                        const row = target.closest('.produto-row');
+                        const codInput = row ? row.querySelector('.produto-codigo') : null;
+                        const descricaoDigitada = normalizarTexto(target.value);
+                        if (codInput) {
+                            if (descricaoDigitada && mapaDescricaoParaCodigo[descricaoDigitada]) {
+                                codInput.value = mapaDescricaoParaCodigo[descricaoDigitada];
+                            } else {
+                                const codigoAtual = codInput.value.trim();
+                                if (codigoAtual && mapaCodigoParaDescricao[codigoAtual] &&
+                                    descricaoDigitada !== mapaCodigoParaDescricao[codigoAtual]) {
+                                    codInput.value = '';
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
             modalClose.addEventListener('click', fecharModal);
             btnFecharModal.addEventListener('click', fecharModal);
             modalOverlay.addEventListener('click', (e) => {
@@ -5364,8 +5277,8 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Nota Fiscal (NF)</label>
-                            <input type="text" class="form-input lote-nota-fiscal" placeholder="Número da Nota Fiscal">
+                            <label class="form-label">NFD</label>
+                            <input type="text" class="form-input lote-nota-fiscal" placeholder="Número da NFD">
                         </div>
                         <div class="form-group full-width">
                             <label class="form-label">Causa Resumida <span class="required">*</span></label>
@@ -5569,7 +5482,7 @@
                 }
 
                 const colunas = [
-                    { chave: 'nfs', nome: 'Nota Fiscal (NF)', obrigatorio: false },
+                    { chave: 'nfs', nome: 'NFD', obrigatorio: false },
                     { chave: 'causasRes', nome: 'Causa Resumida', obrigatorio: true },
                     { chave: 'causasComp', nome: 'Causa Completa', obrigatorio: true },
                     { chave: 'nums', nome: 'Nº Registro', obrigatorio: false }
@@ -5641,7 +5554,7 @@
                 html += '<th>#</th>';
                 html += '<th>Nº</th>';
                 html += '<th>Cliente</th>';
-                html += '<th>Nota Fiscal</th>';
+                html += '<th>NFD</th>';
                 html += '<th>Causa Resumida</th>';
                 html += '<th>Causa Completa</th>';
                 html += '<th>Status</th>';
