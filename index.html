@@ -23,6 +23,7 @@
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 
     <style>
         :root {
@@ -1277,8 +1278,8 @@
             <h2>DONA RITA EMBALAGENS</h2>
             <div class="login-subtitle">Sistema SAC · Acesso Restrito</div>
             <form id="formLogin" autocomplete="off">
-                <input type="text" id="loginUser" placeholder="Usuário" required>
-                <input type="password" id="loginPass" placeholder="Senha" required>
+                <input type="email" id="loginUser" placeholder="E-mail" required autocomplete="username">
+                <input type="password" id="loginPass" placeholder="Senha" required autocomplete="current-password">
                 <button type="submit" class="login-btn" id="loginBtn">🔓 Entrar</button>
                 <div class="login-error" id="loginError"></div>
             </form>
@@ -1712,12 +1713,12 @@
                 <form id="formUsuario" autocomplete="off">
                     <div class="form-grid">
                         <div class="form-group">
-                            <label class="form-label">Usuário <span class="required">*</span></label>
-                            <input type="text" class="form-input" id="userUsername" placeholder="Nome de usuário" required>
+                            <label class="form-label">E-mail <span class="required">*</span></label>
+                            <input type="email" class="form-input" id="userUsername" placeholder="E-mail de acesso" required>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Senha <span class="required">*</span></label>
-                            <input type="text" class="form-input" id="userPassword" placeholder="Senha de acesso" required>
+                            <input type="password" class="form-input" id="userPassword" placeholder="Senha de acesso" required minlength="6">
                         </div>
                         <div class="form-group">
                             <label class="form-label">Tipo de Usuário <span class="required">*</span></label>
@@ -1937,6 +1938,7 @@
 
             firebase.initializeApp(firebaseConfig);
             const db = firebase.firestore();
+            const auth = firebase.auth();
 
             db.enablePersistence({ synchronizeTabs: true }).catch((err) => {
                 if (err.code === 'failed-precondition') {
@@ -1951,7 +1953,9 @@
             const LIMITE_REGISTROS = 2000;
             const DIAS_ALERTA_PRAZO = 10;
 
-            const ADMIN_FIXO = { username: 'Duda', password: '1304', tipo: 'admin' };
+            // E-mail do administrador (não é sigiloso; a senha fica no Firebase Auth, nunca no código)
+            const ADMIN_EMAIL = 'duda@sac.com';
+            const ADMIN_NOME = 'Duda';
 
             Chart.register(ChartDataLabels);
 
@@ -1961,6 +1965,8 @@
             let registroSelecionado = null;
             let isLoading = false;
             let currentUser = null;
+            let loginExplicito = false;
+            let dadosCarregados = false;
 
             let chartArea = null;
             let chartProdutos = null;
@@ -2323,24 +2329,60 @@
                 return isAdmin();
             }
 
-            async function validarCredenciais(username, password) {
-                if (username === ADMIN_FIXO.username && password === ADMIN_FIXO.password) {
-                    return { username: ADMIN_FIXO.username, tipo: 'admin', isHardcoded: true };
-                }
+            async function carregarPerfilAuth(uid, email) {
                 try {
-                    const snap = await db.collection(USERS_COLLECTION)
-                        .where('username', '==', username)
-                        .get();
-                    for (const doc of snap.docs) {
-                        const data = doc.data();
-                        if (data.password === password) {
-                            return { docId: doc.id, username: data.username, tipo: data.tipo || 'padrao' };
-                        }
+                    const snap = await db.collection(USERS_COLLECTION).doc(uid).get();
+                    if (snap.exists) {
+                        const data = snap.data();
+                        return {
+                            uid,
+                            email: data.email || email,
+                            username: data.nome || data.username || (email ? email.split('@')[0] : 'Usuário'),
+                            tipo: data.tipo || 'padrao'
+                        };
                     }
                 } catch (err) {
-                    console.error('Erro ao validar credenciais:', err);
+                    console.warn('Erro ao carregar perfil:', err);
                 }
                 return null;
+            }
+
+            async function resolverPerfilAuth(user) {
+                const uid = user.uid;
+                const email = (user.email || '').toLowerCase();
+
+                // Administrador fixo: garante/atualiza o perfil no Firestore
+                if (email === ADMIN_EMAIL.toLowerCase()) {
+                    try {
+                        await db.collection(USERS_COLLECTION).doc(uid).set({
+                            email: email,
+                            nome: ADMIN_NOME,
+                            tipo: 'admin',
+                            createdAt: new Date().toISOString()
+                        }, { merge: true });
+                    } catch (err) {
+                        console.warn('Não foi possível gravar o perfil do admin:', err);
+                    }
+                    return { uid, email: email, username: ADMIN_NOME, tipo: 'admin' };
+                }
+
+                return carregarPerfilAuth(uid, email);
+            }
+
+            function mensagemErroLogin(err) {
+                if (!err) return 'Erro ao validar login. Tente novamente.';
+                switch (err.code) {
+                    case 'auth/user-not-found':
+                    case 'auth/wrong-password':
+                    case 'auth/invalid-credential':
+                        return '❌ E-mail ou senha inválidos.';
+                    case 'auth/too-many-requests':
+                        return '⏳ Muitas tentativas. Aguarde um pouco e tente novamente.';
+                    case 'auth/invalid-email':
+                        return '❌ E-mail inválido.';
+                    default:
+                        return 'Erro ao validar login. Tente novamente.';
+                }
             }
 
             async function carregarUsuariosDoFirebase() {
@@ -2361,18 +2403,9 @@
                 if (!tabelaUsuarios) return;
                 tabelaUsuarios.innerHTML = '';
 
-                const trAdmin = document.createElement('tr');
-                trAdmin.innerHTML = `
-                    <td><strong>👑 Duda</strong> <span style="color:#5C5C8A; font-size: 0.7rem;">(admin fixo)</span></td>
-                    <td><span class="badge badge-concluido">👑 Administrador</span></td>
-                    <td><span style="color:#2E7D32; font-weight:700;">✅ Ativo</span></td>
-                    <td><em style="color:#5C5C8A; font-size: 0.78rem;">🔒 Protegido</em></td>
-                `;
-                tabelaUsuarios.appendChild(trAdmin);
-
                 if (usuarios.length === 0) {
                     const tr = document.createElement('tr');
-                    tr.innerHTML = `<td colspan="4" style="text-align:center; padding: 20px; color:#5C5C8A; font-style: italic;">Nenhum usuário adicional cadastrado.</td>`;
+                    tr.innerHTML = `<td colspan="4" style="text-align:center; padding: 20px; color:#5C5C8A; font-style: italic;">Nenhum usuário cadastrado.</td>`;
                     tabelaUsuarios.appendChild(tr);
                     return;
                 }
@@ -2380,14 +2413,18 @@
                 usuarios.forEach(u => {
                     const tr = document.createElement('tr');
                     const isAdm = u.tipo === 'admin';
+                    const isAdminFixo = (u.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
+                    const nome = u.nome || u.username || (u.email ? u.email.split('@')[0] : 'Usuário');
+                    const icone = isAdm ? '👑' : '👤';
+                    const acoes = isAdminFixo
+                        ? `<em style="color:#5C5C8A; font-size: 0.78rem;">🔒 Protegido</em>`
+                        : `<button class="btn btn-danger btn-sm" data-del-user="${u.docId}" title="Excluir usuário">🗑️ Excluir</button>`;
                     tr.innerHTML = `
-                        <td><strong>👤 ${u.username}</strong></td>
+                        <td><strong>${icone} ${nome}</strong> <span style="color:#5C5C8A; font-size: 0.72rem;">${u.email || ''}</span></td>
                         <td><span class="badge ${isAdm ? 'badge-concluido' : 'badge-abertura'}">${isAdm ? '👑 Administrador' : '👤 Padrão'}</span></td>
                         <td><span style="color:#2E7D32; font-weight:700;">✅ Ativo</span></td>
                         <td>
-                            <div class="user-row-actions">
-                                <button class="btn btn-danger btn-sm" data-del-user="${u.docId}" title="Excluir usuário">🗑️ Excluir</button>
-                            </div>
+                            <div class="user-row-actions">${acoes}</div>
                         </td>
                     `;
                     tabelaUsuarios.appendChild(tr);
@@ -2432,31 +2469,25 @@
                 renderizarTabela();
             }
 
-            function finalizarLogin() {
-                loginOverlay.classList.add('hidden');
-                aplicarPermissoes();
-                if (isAdmin()) {
-                    carregarUsuariosDoFirebase().then(renderizarUsuarios);
-                }
-                mostrarToast(`Bem-vindo(a), ${currentUser.username}!`, 'success');
-
-                const agora = new Date().toLocaleString('pt-BR');
-                enviarWhatsApp(
-                    `🔓 *LOGIN NO SISTEMA SAC*\n\n` +
-                    `👤 Usuário: ${currentUser.username}\n` +
-                    `🎫 Tipo: ${isAdmin() ? 'Administrador' : 'Padrão'}\n` +
-                    `🕒 ${agora}`
-                );
+            function resetarUI() {
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.style.display = '';
+                });
+                if (btnGerarPDF) btnGerarPDF.style.display = '';
+                if (btnGerarPDFHistorico) btnGerarPDFHistorico.style.display = '';
+                if (btnGerarExcelHistorico) btnGerarExcelHistorico.style.display = '';
+                if (loginOverlay) loginOverlay.classList.remove('hidden');
+                loginError.textContent = '';
             }
 
             async function processarLogin(e) {
                 e.preventDefault();
-                const username = loginUser.value.trim();
+                const email = loginUser.value.trim().toLowerCase();
                 const password = loginPass.value;
 
                 loginError.textContent = '';
-                if (!username || !password) {
-                    loginError.textContent = 'Preencha usuário e senha.';
+                if (!email || !password) {
+                    loginError.textContent = 'Preencha e-mail e senha.';
                     return;
                 }
 
@@ -2464,50 +2495,33 @@
                 loginBtn.innerHTML = '<span class="loading-indicator"></span> Validando...';
 
                 try {
-                    const user = await validarCredenciais(username, password);
-                    if (!user) {
-                        loginError.textContent = '❌ Usuário ou senha inválidos.';
-                        loginPass.value = '';
-                        loginPass.focus();
-                        return;
-                    }
-
-                    currentUser = user;
-                    try {
-                        sessionStorage.setItem('sac_session', JSON.stringify(user));
-                    } catch (err) { /* ignora */ }
-
+                    loginExplicito = true;
+                    await auth.signInWithEmailAndPassword(email, password);
                     loginUser.value = '';
                     loginPass.value = '';
-                    finalizarLogin();
+                    // a tela é liberada no onAuthStateChanged
                 } catch (err) {
+                    loginExplicito = false;
                     console.error('Erro no login:', err);
-                    loginError.textContent = 'Erro ao validar login. Tente novamente.';
+                    loginError.textContent = mensagemErroLogin(err);
+                    loginPass.value = '';
+                    loginPass.focus();
                 } finally {
                     loginBtn.disabled = false;
                     loginBtn.innerHTML = '🔓 Entrar';
                 }
             }
 
-            function fazerLogout() {
+            async function fazerLogout() {
                 if (!confirm('Deseja sair do sistema?')) return;
                 const usuarioSaindo = currentUser ? currentUser.username : 'desconhecido';
-                currentUser = null;
-                try { sessionStorage.removeItem('sac_session'); } catch (err) { /* ignora */ }
-                loginOverlay.classList.remove('hidden');
-                loginUser.value = '';
-                loginPass.value = '';
-                loginError.textContent = '';
-                loginUser.focus();
-                document.querySelectorAll('.tab-btn').forEach(btn => {
-                    btn.style.display = '';
-                });
-                if (btnGerarPDF) btnGerarPDF.style.display = '';
-                if (btnGerarPDFHistorico) btnGerarPDFHistorico.style.display = '';
-                if (btnGerarExcelHistorico) btnGerarExcelHistorico.style.display = '';
-                alternarAba('registro');
-
                 const agora = new Date().toLocaleString('pt-BR');
+                try {
+                    await auth.signOut();
+                } catch (err) {
+                    console.error('Erro ao sair:', err);
+                }
+                // a UI é reexibida no onAuthStateChanged
                 enviarWhatsApp(
                     `🚪 *LOGOUT DO SISTEMA SAC*\n\n` +
                     `👤 Usuário: ${usuarioSaindo}\n` +
@@ -2521,43 +2535,69 @@
                     mostrarToast('Apenas administradores podem criar usuários.', 'error');
                     return;
                 }
-                const username = userUsername.value.trim();
+                const email = userUsername.value.trim().toLowerCase();
                 const password = userPassword.value.trim();
                 const tipo = userTipo.value;
 
-                if (!username || !password) {
-                    mostrarToast('Preencha usuário e senha.', 'error');
+                if (!email || !password) {
+                    mostrarToast('Preencha e-mail e senha.', 'error');
                     return;
                 }
-                if (username.toLowerCase() === ADMIN_FIXO.username.toLowerCase()) {
-                    mostrarToast('Este nome de usuário é reservado.', 'error');
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    mostrarToast('Informe um e-mail válido.', 'error');
                     return;
                 }
-                if (usuarios.some(u => (u.username || '').toLowerCase() === username.toLowerCase())) {
-                    mostrarToast('Já existe um usuário com esse nome.', 'error');
+                if (email === ADMIN_EMAIL.toLowerCase()) {
+                    mostrarToast('Este e-mail é reservado ao administrador.', 'error');
+                    return;
+                }
+                if (usuarios.some(u => (u.email || '').toLowerCase() === email)) {
+                    mostrarToast('Já existe um usuário com esse e-mail.', 'error');
+                    return;
+                }
+
+                let cred;
+                try {
+                    cred = await auth.createUserWithEmailAndPassword(email, password);
+                } catch (err) {
+                    console.error('Erro ao criar conta:', err);
+                    if (err && err.code === 'auth/email-already-in-use') {
+                        mostrarToast('Este e-mail já está em uso.', 'error');
+                    } else if (err && err.code === 'auth/weak-password') {
+                        mostrarToast('Senha muito fraca (use pelo menos 6 caracteres).', 'error');
+                    } else {
+                        mostrarToast('Erro ao criar usuário no Firebase Auth.', 'error');
+                    }
                     return;
                 }
 
                 try {
-                    const novo = { username, password, tipo, createdAt: new Date().toISOString() };
-                    const ref = await db.collection(USERS_COLLECTION).add(novo);
-                    usuarios.push({ ...novo, docId: ref.id });
+                    const uid = cred.user.uid;
+                    const novo = {
+                        uid,
+                        email,
+                        nome: email.split('@')[0],
+                        tipo,
+                        createdAt: new Date().toISOString()
+                    };
+                    await db.collection(USERS_COLLECTION).doc(uid).set(novo);
+                    usuarios.push({ ...novo, docId: uid });
                     renderizarUsuarios();
                     formUsuario.reset();
                     userTipo.value = 'padrao';
-                    mostrarToast(`Usuário "${username}" criado com sucesso!`, 'success');
+                    mostrarToast(`Usuário "${email}" criado com sucesso!`, 'success');
 
                     const agora = new Date().toLocaleString('pt-BR');
                     enviarWhatsApp(
                         `👥 *NOVO USUÁRIO CRIADO*\n\n` +
-                        `👤 Usuário: ${username}\n` +
+                        `👤 E-mail: ${email}\n` +
                         `🎫 Tipo: ${tipo === 'admin' ? 'Administrador' : 'Padrão'}\n` +
                         `🔑 Criado por: ${currentUser.username}\n` +
                         `🕒 ${agora}`
                     );
                 } catch (err) {
-                    console.error('Erro ao criar usuário:', err);
-                    mostrarToast('Erro ao criar usuário. Verifique as regras do Firestore.', 'error');
+                    console.error('Erro ao gravar perfil:', err);
+                    mostrarToast('Conta criada, mas erro ao gravar perfil. Verifique as regras do Firestore.', 'error');
                 }
             }
 
@@ -2565,17 +2605,21 @@
                 if (!isAdmin()) return;
                 const u = usuarios.find(x => x.docId === docId);
                 if (!u) return;
-                if (!confirm(`Excluir o usuário "${u.username}"?`)) return;
+                if ((u.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+                    mostrarToast('O administrador principal não pode ser excluído.', 'error');
+                    return;
+                }
+                if (!confirm(`Excluir o usuário "${u.nome || u.email}"?`)) return;
                 try {
                     await db.collection(USERS_COLLECTION).doc(docId).delete();
                     usuarios = usuarios.filter(x => x.docId !== docId);
                     renderizarUsuarios();
-                    mostrarToast(`Usuário "${u.username}" excluído.`, 'success');
+                    mostrarToast(`Usuário "${u.nome || u.email}" excluído do sistema.`, 'success');
 
                     const agora = new Date().toLocaleString('pt-BR');
                     enviarWhatsApp(
                         `🗑️ *USUÁRIO EXCLUÍDO*\n\n` +
-                        `👤 Usuário: ${u.username}\n` +
+                        `👤 Usuário: ${u.nome || u.email}\n` +
                         `🎫 Tipo: ${u.tipo === 'admin' ? 'Administrador' : 'Padrão'}\n` +
                         `🔑 Excluído por: ${currentUser.username}\n` +
                         `🕒 ${agora}`
@@ -5700,7 +5744,7 @@
             }
             // ========================================================
 
-            async function iniciar() {
+            async function carregarDadosIniciais() {
                 mostrarLoadingGlobal(true, 'Carregando dados do Firebase...');
                 try {
                     preencherDatalistDescricao();
@@ -5760,33 +5804,56 @@
                     mostrarLoadingGlobal(false);
                 }
 
-                try {
-                    const savedSession = sessionStorage.getItem('sac_session');
-                    if (savedSession) {
-                        const parsed = JSON.parse(savedSession);
-                        if (parsed && parsed.username) {
-                            if (parsed.username === ADMIN_FIXO.username && parsed.tipo === 'admin') {
-                                currentUser = { username: ADMIN_FIXO.username, tipo: 'admin', isHardcoded: true };
-                            } else {
-                                currentUser = parsed;
-                            }
-                            loginOverlay.classList.add('hidden');
-                            aplicarPermissoes();
-                            if (isAdmin()) {
-                                carregarUsuariosDoFirebase().then(renderizarUsuarios);
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Sessão inválida:', e);
-                }
-
-                if (!currentUser && loginUser) {
-                    setTimeout(() => loginUser.focus(), 200);
-                }
             }
 
-            iniciar();
+            // ========================================================
+            // OBSERVADOR DE AUTENTICAÇÃO (Firebase Auth)
+            // Controla login, logout e restauração de sessão.
+            // ========================================================
+            auth.onAuthStateChanged(async (user) => {
+                if (user) {
+                    const perfil = await resolverPerfilAuth(user);
+                    if (!perfil) {
+                        await auth.signOut();
+                        loginError.textContent = '❌ Usuário sem perfil de acesso configurado.';
+                        return;
+                    }
+                    currentUser = perfil;
+                    loginOverlay.classList.add('hidden');
+
+                    if (!dadosCarregados) {
+                        dadosCarregados = true;
+                        try {
+                            await carregarDadosIniciais();
+                        } catch (err) {
+                            console.error('Erro ao carregar dados:', err);
+                        }
+                    }
+
+                    aplicarPermissoes();
+                    if (isAdmin()) {
+                        carregarUsuariosDoFirebase().then(renderizarUsuarios);
+                    }
+
+                    if (loginExplicito) {
+                        loginExplicito = false;
+                        mostrarToast(`Bem-vindo(a), ${currentUser.username}!`, 'success');
+                        const agora = new Date().toLocaleString('pt-BR');
+                        enviarWhatsApp(
+                            `🔓 *LOGIN NO SISTEMA SAC*\n\n` +
+                            `👤 Usuário: ${currentUser.username}\n` +
+                            `🎫 Tipo: ${isAdmin() ? 'Administrador' : 'Padrão'}\n` +
+                            `🕒 ${agora}`
+                        );
+                    }
+                } else {
+                    currentUser = null;
+                    resetarUI();
+                    loginUser.value = '';
+                    loginPass.value = '';
+                    if (loginUser) setTimeout(() => loginUser.focus(), 200);
+                }
+            });
         })();
     </script>
 </body>
