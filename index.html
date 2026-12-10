@@ -1953,9 +1953,9 @@
             const LIMITE_REGISTROS = 2000;
             const DIAS_ALERTA_PRAZO = 10;
 
-            // E-mail do administrador (não é sigiloso; a senha fica no Firebase Auth, nunca no código)
-            const ADMIN_EMAIL = 'duda@sac.com';
-            const ADMIN_NOME = 'Duda';
+            // Nenhuma senha ou e-mail fica neste código. O login é feito por
+            // Firebase Auth (e-mail/senha) e o perfil (nome, tipo, permissões)
+            // fica no Firestore, na coleção "usuarios".
 
             Chart.register(ChartDataLabels);
 
@@ -2329,44 +2329,24 @@
                 return isAdmin();
             }
 
-            async function carregarPerfilAuth(uid, email) {
+            async function carregarPerfilAuth(user) {
                 try {
-                    const snap = await db.collection(USERS_COLLECTION).doc(uid).get();
+                    const snap = await db.collection(USERS_COLLECTION).doc(user.uid).get();
                     if (snap.exists) {
                         const data = snap.data();
+                        const email = (data.email || user.email || '').toLowerCase();
                         return {
-                            uid,
-                            email: data.email || email,
-                            username: data.nome || data.username || (email ? email.split('@')[0] : 'Usuário'),
-                            tipo: data.tipo || 'padrao'
+                            uid: user.uid,
+                            email: email,
+                            username: data.nome || data.username || (email.split('@')[0] || 'Usuário'),
+                            tipo: data.tipo || 'padrao',
+                            principal: data.principal === true
                         };
                     }
                 } catch (err) {
                     console.warn('Erro ao carregar perfil:', err);
                 }
                 return null;
-            }
-
-            async function resolverPerfilAuth(user) {
-                const uid = user.uid;
-                const email = (user.email || '').toLowerCase();
-
-                // Administrador fixo: garante/atualiza o perfil no Firestore
-                if (email === ADMIN_EMAIL.toLowerCase()) {
-                    try {
-                        await db.collection(USERS_COLLECTION).doc(uid).set({
-                            email: email,
-                            nome: ADMIN_NOME,
-                            tipo: 'admin',
-                            createdAt: new Date().toISOString()
-                        }, { merge: true });
-                    } catch (err) {
-                        console.warn('Não foi possível gravar o perfil do admin:', err);
-                    }
-                    return { uid, email: email, username: ADMIN_NOME, tipo: 'admin' };
-                }
-
-                return carregarPerfilAuth(uid, email);
             }
 
             function mensagemErroLogin(err) {
@@ -2413,10 +2393,10 @@
                 usuarios.forEach(u => {
                     const tr = document.createElement('tr');
                     const isAdm = u.tipo === 'admin';
-                    const isAdminFixo = (u.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
+                    const isPrincipal = u.principal === true;
                     const nome = u.nome || u.username || (u.email ? u.email.split('@')[0] : 'Usuário');
                     const icone = isAdm ? '👑' : '👤';
-                    const acoes = isAdminFixo
+                    const acoes = isPrincipal
                         ? `<em style="color:#5C5C8A; font-size: 0.78rem;">🔒 Protegido</em>`
                         : `<button class="btn btn-danger btn-sm" data-del-user="${u.docId}" title="Excluir usuário">🗑️ Excluir</button>`;
                     tr.innerHTML = `
@@ -2547,10 +2527,6 @@
                     mostrarToast('Informe um e-mail válido.', 'error');
                     return;
                 }
-                if (email === ADMIN_EMAIL.toLowerCase()) {
-                    mostrarToast('Este e-mail é reservado ao administrador.', 'error');
-                    return;
-                }
                 if (usuarios.some(u => (u.email || '').toLowerCase() === email)) {
                     mostrarToast('Já existe um usuário com esse e-mail.', 'error');
                     return;
@@ -2630,8 +2606,12 @@
                 if (!isAdmin()) return;
                 const u = usuarios.find(x => x.docId === docId);
                 if (!u) return;
-                if ((u.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+                if (u.principal === true) {
                     mostrarToast('O administrador principal não pode ser excluído.', 'error');
+                    return;
+                }
+                if (u.docId === currentUser.uid) {
+                    mostrarToast('Você não pode excluir a si mesmo.', 'error');
                     return;
                 }
                 if (!confirm(`Excluir o usuário "${u.nome || u.email}"?`)) return;
@@ -5837,7 +5817,7 @@
             // ========================================================
             auth.onAuthStateChanged(async (user) => {
                 if (user) {
-                    const perfil = await resolverPerfilAuth(user);
+                    const perfil = await carregarPerfilAuth(user);
                     if (!perfil) {
                         await auth.signOut();
                         loginError.textContent = '❌ Usuário sem perfil de acesso configurado.';
