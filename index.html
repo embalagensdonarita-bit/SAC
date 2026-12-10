@@ -2556,23 +2556,48 @@
                     return;
                 }
 
-                let cred;
+                let uid;
                 try {
-                    cred = await auth.createUserWithEmailAndPassword(email, password);
+                    // Cria a conta via REST (Identity Toolkit): NÃO troca a sessão
+                    // do admin atual. (createUserWithEmailAndPassword logaria o novo
+                    // usuário no lugar do admin, derrubando o admin.)
+                    const resp = await fetch(
+                        `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${firebaseConfig.apiKey}`,
+                        {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                email: email,
+                                password: password,
+                                returnSecureToken: false
+                            })
+                        }
+                    );
+                    const dados = await resp.json();
+                    if (!resp.ok || !dados.localId) {
+                        const codigo = (dados && dados.error && dados.error.message) || 'UNKNOWN';
+                        console.error('Erro ao criar conta:', codigo);
+                        if (codigo.indexOf('EMAIL_EXISTS') !== -1) {
+                            mostrarToast('Este e-mail já está em uso.', 'error');
+                        } else if (codigo.indexOf('WEAK_PASSWORD') !== -1) {
+                            mostrarToast('Senha muito fraca (use pelo menos 6 caracteres).', 'error');
+                        } else if (codigo.indexOf('INVALID_EMAIL') !== -1) {
+                            mostrarToast('E-mail inválido.', 'error');
+                        } else if (codigo.indexOf('TOO_MANY_ATTEMPTS') !== -1) {
+                            mostrarToast('Muitas tentativas. Aguarde um pouco.', 'error');
+                        } else {
+                            mostrarToast('Erro ao criar usuário no Firebase Auth.', 'error');
+                        }
+                        return;
+                    }
+                    uid = dados.localId;
                 } catch (err) {
                     console.error('Erro ao criar conta:', err);
-                    if (err && err.code === 'auth/email-already-in-use') {
-                        mostrarToast('Este e-mail já está em uso.', 'error');
-                    } else if (err && err.code === 'auth/weak-password') {
-                        mostrarToast('Senha muito fraca (use pelo menos 6 caracteres).', 'error');
-                    } else {
-                        mostrarToast('Erro ao criar usuário no Firebase Auth.', 'error');
-                    }
+                    mostrarToast('Erro ao criar usuário no Firebase Auth.', 'error');
                     return;
                 }
 
                 try {
-                    const uid = cred.user.uid;
                     const novo = {
                         uid,
                         email,
